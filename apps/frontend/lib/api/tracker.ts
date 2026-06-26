@@ -30,6 +30,7 @@ export interface Application {
   role: string | null;
   applied_at: string | null;
   notes: string | null;
+  score: string | null;
   position: number;
   created_at: string;
   updated_at: string;
@@ -39,6 +40,8 @@ export interface ApplicationDetail extends Application {
   job_content: string | null;
   // The applied/tailored resume record (null when it has been deleted).
   resume: Record<string, unknown> | null;
+  score: string | null;
+  has_report: boolean;
 }
 
 export type ApplicationColumns = Record<ApplicationStatus, Application[]>;

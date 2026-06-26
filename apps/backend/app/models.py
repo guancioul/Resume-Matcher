@@ -80,6 +80,8 @@ class Job(Base):
     resume_id: Mapped[str | None] = mapped_column(String, nullable=True)
     created_at: Mapped[str] = mapped_column(String, default=_utcnow_iso)
     metadata_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    score: Mapped[str | None] = mapped_column(String, nullable=True)
+    report_content: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class Improvement(Base):

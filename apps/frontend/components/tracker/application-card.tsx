@@ -60,9 +60,16 @@ export function ApplicationCard({
             onClick={() => onOpen(application.application_id)}
             className="min-w-0 flex-1 text-left"
           >
-            <p className="truncate text-sm font-semibold text-ink">
-              {company || t('tracker.card.companyUnknown')}
-            </p>
+            <div className="flex items-center justify-between gap-1">
+              <p className="truncate text-sm font-semibold text-ink">
+                {company || t('tracker.card.companyUnknown')}
+              </p>
+              {application.score && (
+                <span className="shrink-0 font-mono text-[10px] font-bold text-primary">
+                  {application.score}/5
+                </span>
+              )}
+            </div>
             <p className="truncate font-mono text-xs text-ink-soft">
               {role || t('tracker.card.roleUnknown')}
             </p>

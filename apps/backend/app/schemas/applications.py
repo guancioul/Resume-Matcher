@@ -34,6 +34,7 @@ class ApplicationResponse(BaseModel):
     role: str | None = None
     applied_at: str | None = None
     notes: str | None = None
+    score: str | None = None
     position: int
     created_at: str
     updated_at: str
@@ -48,6 +49,8 @@ class ApplicationDetailResponse(ApplicationResponse):
 
     job_content: str | None = None
     resume: dict[str, Any] | None = None
+    score: str | None = None
+    has_report: bool = False
 
 
 class ApplicationListResponse(BaseModel):

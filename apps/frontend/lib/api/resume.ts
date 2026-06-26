@@ -376,3 +376,31 @@ export async function fetchJobDescription(
   }
   return res.json();
 }
+
+/** Structured keywords extracted from a job description by extract_job_keywords()
+ *  (LLM-based, cached on the job record). Populated only after an "Improve" call
+ *  has run for this job at least once — may be absent on freshly-uploaded jobs. */
+export interface JobKeywords {
+  company?: string;
+  role?: string;
+  required_skills?: string[];
+  preferred_skills?: string[];
+  experience_requirements?: string[];
+  education_requirements?: string[];
+  key_responsibilities?: string[];
+  keywords?: string[];
+  experience_years?: number;
+  seniority_level?: string;
+}
+
+/** Fetches a job record by ID, including its cached job_keywords (if extracted). */
+export async function fetchJob(
+  jobId: string
+): Promise<{ job_id: string; content: string; job_keywords?: JobKeywords }> {
+  const res = await apiFetch(`/jobs/${encodeURIComponent(jobId)}`);
+  if (!res.ok) {
+    const text = await res.text().catch(() => '');
+    throw new Error(`Failed to fetch job (status ${res.status}): ${text}`);
+  }
+  return res.json();
+}

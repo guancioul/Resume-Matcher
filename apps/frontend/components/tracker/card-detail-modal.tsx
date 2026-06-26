@@ -4,6 +4,9 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Loader2 from 'lucide-react/dist/esm/icons/loader-2';
 import Pencil from 'lucide-react/dist/esm/icons/pencil';
+import FileText from 'lucide-react/dist/esm/icons/file-text';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import {
   Dialog,
   DialogContent,
@@ -38,6 +41,9 @@ export function CardDetailModal({
   const [notes, setNotes] = useState('');
   const [savingNotes, setSavingNotes] = useState(false);
   const [notesError, setNotesError] = useState<string | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportContent, setReportContent] = useState<string | null>(null);
+  const [reportLoading, setReportLoading] = useState(false);
 
   useEffect(() => {
     if (!open || !applicationId) {
@@ -87,7 +93,24 @@ export function CardDetailModal({
 
   const resumeAvailable = Boolean(detail?.resume);
 
+  const handleOpenReport = async () => {
+    if (!detail?.has_report) return;
+    setReportOpen(true);
+    if (reportContent) return; // already fetched
+    setReportLoading(true);
+    try {
+      const res = await fetch(`/api/v1/reports/job/${detail.job_id}`);
+      if (!res.ok) throw new Error();
+      setReportContent(await res.text());
+    } catch {
+      setReportContent('Failed to load report.');
+    } finally {
+      setReportLoading(false);
+    }
+  };
+
   return (
+    <>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
@@ -165,6 +188,14 @@ export function CardDetailModal({
 
         <DialogFooter>
           <Button
+            variant="outline"
+            onClick={handleOpenReport}
+            disabled={!detail?.has_report}
+          >
+            <FileText className="h-4 w-4" />
+            Report
+          </Button>
+          <Button
             onClick={() => {
               if (detail?.resume_id) router.push(`/builder?id=${detail.resume_id}`);
             }}
@@ -176,5 +207,32 @@ export function CardDetailModal({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+
+    <Dialog open={reportOpen} onOpenChange={setReportOpen}>
+      <DialogContent className="max-w-3xl max-h-[80vh] flex flex-col">
+        <DialogHeader>
+          <DialogTitle className="font-mono text-sm">
+            {detail?.company} — Evaluation Report
+          </DialogTitle>
+        </DialogHeader>
+        <div className="flex-1 overflow-y-auto">
+          {reportLoading ? (
+            <div className="flex items-center justify-center py-10">
+              <Loader2 className="h-5 w-5 animate-spin text-steel-grey" />
+            </div>
+          ) : (
+            <article className="prose prose-sm max-w-none
+              prose-headings:font-mono prose-headings:font-bold
+              prose-h1:text-xl prose-h2:text-base prose-h2:border-b prose-h2:border-border prose-h2:pb-1 prose-h2:mt-4
+              prose-strong:font-semibold
+              prose-ul:list-disc prose-ol:list-decimal
+              prose-code:text-xs prose-code:bg-muted prose-code:px-1 prose-code:rounded">
+              <ReactMarkdown remarkPlugins={[remarkGfm]}>{reportContent ?? ''}</ReactMarkdown>
+            </article>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+    </>
   );
 }

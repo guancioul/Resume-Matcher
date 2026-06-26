@@ -1,15 +1,17 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { type ResumeData } from '@/components/dashboard/resume-component';
 import { extractKeywords, calculateMatchStats } from '@/lib/utils/keyword-matcher';
+import { fetchJob, type JobKeywords } from '@/lib/api/resume';
 import { JDDisplay } from './jd-display';
 import { HighlightedResumeView } from './highlighted-resume-view';
-import { CheckCircle, Target } from 'lucide-react';
+import { CheckCircle, Target, Sparkles } from 'lucide-react';
 import { useTranslations } from '@/lib/i18n';
 
 interface JDComparisonViewProps {
   jobDescription: string;
+  jobId?: string | null;
   resumeData: ResumeData;
 }
 
@@ -18,11 +20,49 @@ interface JDComparisonViewProps {
  * Left: JD (read-only)
  * Right: Resume with matching keywords highlighted
  */
-export function JDComparisonView({ jobDescription, resumeData }: JDComparisonViewProps) {
+export function JDComparisonView({ jobDescription, jobId, resumeData }: JDComparisonViewProps) {
   const { t } = useTranslations();
 
-  // Extract keywords from JD
-  const keywords = useMemo(() => extractKeywords(jobDescription), [jobDescription]);
+  // If this job has already gone through an "Improve" call, the backend has a
+  // cached, LLM-extracted job_keywords (required_skills/preferred_skills/keywords)
+  // — far less noisy than splitting every non-stopword in the raw JD prose.
+  // Falls back to null (and thus to raw-text extraction below) for jobs that
+  // haven't been tailored yet, or if the fetch fails.
+  const [jobKeywordsData, setJobKeywordsData] = useState<JobKeywords | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!jobId) {
+      setJobKeywordsData(null);
+      return;
+    }
+    fetchJob(jobId)
+      .then((job) => {
+        if (!cancelled) setJobKeywordsData(job.job_keywords ?? null);
+      })
+      .catch(() => {
+        if (!cancelled) setJobKeywordsData(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [jobId]);
+
+  // Prefer the curated skill/keyword phrases from the smart extraction over
+  // the full JD prose — same tokenizer either way, just a cleaner input text.
+  const usingSmartKeywords = jobKeywordsData != null;
+  const keywordSourceText = useMemo(() => {
+    if (!jobKeywordsData) return jobDescription;
+    const curated = [
+      ...(jobKeywordsData.required_skills ?? []),
+      ...(jobKeywordsData.preferred_skills ?? []),
+      ...(jobKeywordsData.keywords ?? []),
+    ];
+    return curated.length > 0 ? curated.join(', ') : jobDescription;
+  }, [jobKeywordsData, jobDescription]);
+
+  // Extract keywords from JD (or from the curated extraction, when available)
+  const keywords = useMemo(() => extractKeywords(keywordSourceText), [keywordSourceText]);
 
   // Build full resume text for stats calculation
   const resumeText = useMemo(() => {
@@ -76,6 +116,12 @@ export function JDComparisonView({ jobDescription, resumeData }: JDComparisonVie
               {t('builder.jdMatch.stats.matchesFound', { count: stats.matchCount })}
             </span>
           </div>
+          {usingSmartKeywords && (
+            <div className="flex items-center gap-1.5" title="Using AI-extracted required/preferred skills instead of raw JD text">
+              <Sparkles className="w-3.5 h-3.5 text-purple-600" />
+              <span className="text-xs font-mono text-purple-600">smart keywords</span>
+            </div>
+          )}
         </div>
         <div className="flex items-center gap-2">
           <span className="text-sm font-mono text-ink-soft">

@@ -142,6 +142,8 @@ class Database:
             "content": row.content,
             "resume_id": row.resume_id,
             "created_at": row.created_at,
+            "score": row.score,
+            "report_content": row.report_content,
         }
         meta = row.metadata_json or {}
         if isinstance(meta, dict):
@@ -554,14 +556,19 @@ class Database:
             return self._application_to_dict(row)
 
     async def list_applications(self, status: str | None = None) -> list[dict[str, Any]]:
-        """List applications ordered by (status, position)."""
+        """List applications ordered by (status, position), with score from jobs."""
         async with self._session() as session:
-            stmt = select(Application)
+            stmt = select(Application, Job.score).join(Job, Application.job_id == Job.job_id, isouter=True)
             if status is not None:
                 stmt = stmt.where(Application.status == status)
             stmt = stmt.order_by(Application.status, Application.position)
             result = await session.execute(stmt)
-            return [self._application_to_dict(row) for row in result.scalars().all()]
+            rows = []
+            for app, score in result.all():
+                d = self._application_to_dict(app)
+                d["score"] = score
+                rows.append(d)
+            return rows
 
     async def get_application(self, application_id: str) -> dict[str, Any] | None:
         """Get an application by ID."""

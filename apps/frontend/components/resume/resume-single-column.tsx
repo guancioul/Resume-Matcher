@@ -105,47 +105,71 @@ export const ResumeSingleColumn: React.FC<ResumeSingleColumnProps> = ({
           </div>
         );
 
-      case 'workExperience':
+      case 'workExperience': {
         if (!workExperience || workExperience.length === 0) return null;
+
+        // Group consecutive entries that share the same company into one
+        // run, so a single job split into multiple periods (e.g. several
+        // cross-functional secondments) renders as ONE company header with
+        // each period nested underneath — instead of the company name being
+        // attached to (and visually "owned by") just the first period.
+        type ExpGroup = { company?: string; location?: string; entries: typeof workExperience };
+        const groups: ExpGroup[] = [];
+        for (const exp of workExperience) {
+          const last = groups[groups.length - 1];
+          if (last && last.company === exp.company) {
+            last.entries.push(exp);
+          } else {
+            groups.push({ company: exp.company, location: exp.location, entries: [exp] });
+          }
+        }
+
         return (
           <div key={section.id} className={baseStyles['resume-section']}>
             <h3 className={baseStyles['resume-section-title']}>{section.displayName}</h3>
             <div className={baseStyles['resume-items']}>
-              {workExperience.map((exp) => (
-                <div key={exp.id} className={baseStyles['resume-item']}>
+              {groups.map((group, groupIndex) => (
+                <div key={`group-${groupIndex}`} className={baseStyles['resume-item']}>
                   <div
-                    className={`flex justify-between items-baseline ${baseStyles['resume-row-tight']}`}
+                    className={`flex justify-between items-center ${baseStyles['resume-row-tight']}`}
                   >
-                    <h4 className={baseStyles['resume-item-title']}>{exp.title}</h4>
-                    <span className={`${baseStyles['resume-date']} ml-4`}>
-                      {formatDateRange(exp.years)}
-                    </span>
+                    <span className={baseStyles['resume-item-title']}>{group.company}</span>
+                    {group.location && (
+                      <span className={`${baseStyles['resume-date']} ml-4`}>{group.location}</span>
+                    )}
                   </div>
-                  <div
-                    className={`flex justify-between items-center ${baseStyles['resume-row']} ${baseStyles['resume-item-subtitle']}`}
-                  >
-                    <span>{exp.company}</span>
-                    {exp.location && <span>{exp.location}</span>}
-                  </div>
-                  {exp.description && exp.description.length > 0 && (
-                    <ul
-                      className={`ml-4 ${baseStyles['resume-list']} ${baseStyles['resume-text-sm']}`}
-                    >
-                      {exp.description.map((desc, index) => (
-                        <li key={index} className="flex">
-                          <span className="mr-1.5 flex-shrink-0">•&nbsp;</span>
-                          <span>
-                            <SafeHtml html={desc} />
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+                  {group.entries.map((exp) => (
+                    <div key={exp.id} className="mt-1">
+                      <div
+                        className={`flex justify-between items-baseline ${baseStyles['resume-row-tight']}`}
+                      >
+                        <h4 className={baseStyles['resume-item-subtitle']}>{exp.title}</h4>
+                        <span className={`${baseStyles['resume-date']} ml-4`}>
+                          {formatDateRange(exp.years)}
+                        </span>
+                      </div>
+                      {exp.description && exp.description.length > 0 && (
+                        <ul
+                          className={`ml-4 ${baseStyles['resume-list']} ${baseStyles['resume-text-sm']}`}
+                        >
+                          {exp.description.map((desc, index) => (
+                            <li key={index} className="flex">
+                              <span className="mr-1.5 flex-shrink-0">•&nbsp;</span>
+                              <span>
+                                <SafeHtml html={desc} />
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  ))}
                 </div>
               ))}
             </div>
           </div>
         );
+      }
 
       case 'personalProjects':
         if (!personalProjects || personalProjects.length === 0) return null;

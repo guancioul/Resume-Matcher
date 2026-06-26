@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
+@plugin '@tailwindcss/typography';
 
 @source "../../../{app,components,hooks,lib,messages}/**/*.{js,ts,jsx,tsx,mdx}";
 
@@ -270,4 +271,21 @@
     break-before: avoid !important;
     page-break-before: avoid !important;
   }
+}
+
+/* Report markdown: table styling for prose blocks */
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+.prose th,
+.prose td {
+  border: 1px solid var(--border);
+  padding: 0.3rem 0.6rem;
+  text-align: left;
+}
+.prose th {
+  background: var(--muted);
+  font-weight: 600;
 }

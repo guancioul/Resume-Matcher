@@ -108,17 +108,21 @@ async def get_application_detail(application_id: str) -> ApplicationDetailRespon
         raise HTTPException(status_code=404, detail="Application not found")
 
     job_content: str | None = None
+    score: str | None = None
+    has_report: bool = False
     resume: dict[str, Any] | None = None
     try:
         job = await db.get_job(application["job_id"])
         if job:
             job_content = job.get("content")
+            score = job.get("score")
+            has_report = bool(job.get("report_content"))
         resume = await db.get_resume(application["resume_id"])
     except Exception as e:
-        # Detail is best-effort beyond the card itself; never 500 the modal.
         logger.warning("Failed to load detail context for %s: %s", application_id, e)
 
-    return ApplicationDetailResponse(**application, job_content=job_content, resume=resume)
+    return ApplicationDetailResponse(**application, job_content=job_content, resume=resume,
+                                     score=score, has_report=has_report)
 
 
 @router.patch("/bulk", response_model=ApplicationActionResponse)
